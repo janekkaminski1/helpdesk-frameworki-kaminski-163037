@@ -1,0 +1,77 @@
+# Przykładowe żądania do API – do uruchomienia w VS Code (rozszerzenie REST Client)
+# lub w IntelliJ / WebStorm. Kliknij "Send Request" nad wybranym żądaniem.
+
+@base = http://localhost:3000/api
+
+### Lista zgłoszeń (domyślnie: najnowsze, 10 na stronę)
+GET {{base}}/tickets
+
+### Filtrowanie, wyszukiwanie, sortowanie, stronicowanie
+GET {{base}}/tickets?status=open&priority=high&q=drukarka&sort=priority&order=desc&page=1&limit=5
+
+### Utworzenie zgłoszenia -> 201
+POST {{base}}/tickets
+Content-Type: application/json
+
+{
+  "title": "Nie działa skaner",
+  "description": "Skaner w recepcji nie wysyła skanów na pocztę od wczoraj.",
+  "category": "hardware",
+  "priority": "high",
+  "reporter": "Jan Kowalski"
+}
+
+### Niepoprawne dane -> 400
+POST {{base}}/tickets
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "description": "krótki",
+  "category": "drukarki"
+}
+
+### Pojedyncze zgłoszenie -> 200
+GET {{base}}/tickets/1
+
+### Nieistniejące zgłoszenie -> 404
+GET {{base}}/tickets/9999
+
+### Częściowa edycja (zmiana statusu) -> 200
+PATCH {{base}}/tickets/1
+Content-Type: application/json
+
+{
+  "status": "in_progress"
+}
+
+### Pełna podmiana -> 200
+PUT {{base}}/tickets/1
+Content-Type: application/json
+
+{
+  "title": "Drukarka na 2. piętrze nie drukuje",
+  "description": "Drukarka HP przy pokoju 214 pokazuje błąd zacięcia papieru.",
+  "category": "hardware",
+  "priority": "critical",
+  "status": "in_progress",
+  "reporter": "Anna Nowak"
+}
+
+### Usunięcie zgłoszenia -> 204
+DELETE {{base}}/tickets/3
+
+### Komentarze zgłoszenia
+GET {{base}}/tickets/2/comments
+
+### Dodanie komentarza -> 201
+POST {{base}}/tickets/2/comments
+Content-Type: application/json
+
+{
+  "author": "Serwis IT",
+  "content": "Certyfikat odnowiony, proszę spróbować ponownie."
+}
+
+### Usunięcie komentarza -> 204
+DELETE {{base}}/comments/1

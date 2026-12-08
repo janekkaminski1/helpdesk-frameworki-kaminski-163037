@@ -1,36 +1,221 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Helpdesk – system zgłoszeń serwisowych
 
-## Getting Started
+Projekt zaliczeniowy z przedmiotu **Ćwiczenia do wyboru – Frameworki programowania**
+(Informatyka, studia I stopnia, semestr VII, rok akademicki 2026/2027).
 
-First, run the development server:
+Autor: Jan Kamiński (nr albumu 163037)
+
+## Opis projektu
+
+Aplikacja dla działu IT małej firmy. Pracownicy zgłaszają problemy ze sprzętem,
+oprogramowaniem, siecią lub kontami użytkowników. Serwisanci przeglądają zgłoszenia,
+filtrują je według statusu, priorytetu i kategorii, zmieniają ich status oraz dodają
+komentarze z przebiegiem naprawy. Dzięki temu żadne zgłoszenie nie ginie w mailach,
+a historia każdej awarii jest w jednym miejscu.
+
+Najważniejsze funkcje (część 1 – API):
+
+- pełny CRUD zgłoszeń (tworzenie, lista, szczegóły, edycja, usuwanie),
+- komentarze powiązane ze zgłoszeniem (drugi zasób),
+- filtrowanie, wyszukiwanie pełnotekstowe, sortowanie i stronicowanie listy,
+- walidacja danych wejściowych z czytelnymi komunikatami błędów,
+- trwały zapis danych w bazie SQLite.
+
+## Wykorzystane frameworki
+
+| Nazwa | Wersja | Kategoria | Rola w projekcie | Wykorzystane elementy |
+|---|---|---|---|---|
+| Next.js | *(z package.json)* | A – framework aplikacji | Interfejs i API REST w jednym projekcie | App Router, route handlers, routing oparty na plikach, dynamiczne segmenty `[id]` |
+| Bootstrap | – | B – framework UI | Wygląd i responsywność interfejsu | *(część 2)* |
+| Playwright | – | C – framework testowy | Testy end-to-end | *(część 3)* |
+
+Biblioteki pomocnicze: **better-sqlite3** (dostęp do bazy SQLite), **Zod** (walidacja danych).
+
+## Wymagania
+
+- Node.js 20.9 lub nowszy (zalecana wersja LTS – 22 lub 24)
+- npm
+
+## Instalacja i uruchomienie
 
 ```bash
+git clone https://github.com/janekkaminski1/helpdesk-frameworki-kaminski-163037.git
+cd helpdesk-frameworki-kaminski-163037
+npm install
+cp .env.example .env        # Windows (cmd): copy .env.example .env
+npm run seed                # opcjonalnie: przykładowe dane
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Aplikacja działa pod adresem http://localhost:3000, API pod http://localhost:3000/api.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Baza danych tworzy się automatycznie przy pierwszym uruchomieniu. Dane są zapisywane
+w pliku SQLite, więc nie znikają po ponownym uruchomieniu aplikacji.
+Polecenie `npm run seed -- --force` czyści bazę i wstawia przykładowe dane od nowa.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Zmienne środowiskowe (`.env.example`)
 
-## Learn More
+| Zmienna | Opis | Przykład |
+|---|---|---|
+| `DATABASE_PATH` | Ścieżka do pliku bazy SQLite | `./data/helpdesk.db` |
 
-To learn more about Next.js, take a look at the following resources:
+## API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Wszystkie endpointy przyjmują i zwracają JSON. Adres bazowy: `/api`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Endpointy
 
-## Deploy on Vercel
+| Metoda | Ścieżka | Opis | Kody odpowiedzi |
+|---|---|---|---|
+| GET | `/api/tickets` | Lista zgłoszeń (filtry, wyszukiwanie, sortowanie, stronicowanie) | 200, 400 |
+| POST | `/api/tickets` | Utworzenie zgłoszenia | 201, 400 |
+| GET | `/api/tickets/:id` | Szczegóły zgłoszenia | 200, 400, 404 |
+| PUT | `/api/tickets/:id` | Pełna podmiana zgłoszenia (wszystkie pola wymagane) | 200, 400, 404 |
+| PATCH | `/api/tickets/:id` | Częściowa edycja (np. tylko status) | 200, 400, 404 |
+| DELETE | `/api/tickets/:id` | Usunięcie zgłoszenia wraz z komentarzami | 204, 400, 404 |
+| GET | `/api/tickets/:id/comments` | Komentarze zgłoszenia | 200, 400, 404 |
+| POST | `/api/tickets/:id/comments` | Dodanie komentarza | 201, 400, 404 |
+| DELETE | `/api/comments/:id` | Usunięcie komentarza | 204, 400, 404 |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Zasób: zgłoszenie
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Pole | Typ | Zasady |
+|---|---|---|
+| `id` | liczba | nadawane automatycznie |
+| `title` | tekst | wymagane, 3–120 znaków |
+| `description` | tekst | wymagane, 10–2000 znaków |
+| `category` | tekst | `hardware`, `software`, `network`, `account` |
+| `priority` | tekst | `low`, `medium`, `high`, `critical` (domyślnie `medium`) |
+| `status` | tekst | `open`, `in_progress`, `resolved`, `closed` (domyślnie `open`) |
+| `reporter` | tekst | wymagane, 2–100 znaków |
+| `created_at`, `updated_at` | data ISO 8601 | nadawane automatycznie |
+
+### Zasób: komentarz
+
+| Pole | Typ | Zasady |
+|---|---|---|
+| `id` | liczba | nadawane automatycznie |
+| `ticket_id` | liczba | id zgłoszenia (z adresu URL) |
+| `author` | tekst | wymagane, 2–100 znaków |
+| `content` | tekst | wymagane, 1–1000 znaków |
+| `created_at` | data ISO 8601 | nadawane automatycznie |
+
+### Parametry listy `GET /api/tickets`
+
+| Parametr | Opis | Domyślnie |
+|---|---|---|
+| `status`, `priority`, `category` | filtrowanie po wartości pola | – |
+| `q` | wyszukiwanie w tytule i opisie | – |
+| `sort` | `created_at`, `updated_at`, `title`, `priority`, `status` | `created_at` |
+| `order` | `asc` lub `desc` | `desc` |
+| `page` | numer strony (od 1) | `1` |
+| `limit` | liczba wyników na stronę (1–50) | `10` |
+
+### Przykład: utworzenie zgłoszenia
+
+Żądanie:
+
+```http
+POST /api/tickets
+Content-Type: application/json
+
+{
+  "title": "Nie działa skaner",
+  "description": "Skaner w recepcji nie wysyła skanów na pocztę od wczoraj.",
+  "category": "hardware",
+  "priority": "high",
+  "reporter": "Jan Kowalski"
+}
+```
+
+Odpowiedź `201 Created` (nagłówek `Location: /api/tickets/9`):
+
+```json
+{
+  "id": 9,
+  "title": "Nie działa skaner",
+  "description": "Skaner w recepcji nie wysyła skanów na pocztę od wczoraj.",
+  "category": "hardware",
+  "priority": "high",
+  "status": "open",
+  "reporter": "Jan Kowalski",
+  "created_at": "2026-12-08T10:15:00.000Z",
+  "updated_at": "2026-12-08T10:15:00.000Z"
+}
+```
+
+### Przykład: lista z filtrem i stronicowaniem
+
+Żądanie: `GET /api/tickets?status=open&sort=priority&order=desc&limit=2`
+
+Odpowiedź `200 OK`:
+
+```json
+{
+  "data": [
+    { "id": 1, "title": "Drukarka na 2. piętrze nie drukuje", "priority": "high", "status": "open", "...": "..." },
+    { "id": 5, "title": "Monitor miga po podłączeniu", "priority": "medium", "status": "open", "...": "..." }
+  ],
+  "pagination": { "page": 1, "limit": 2, "total": 4, "totalPages": 2 }
+}
+```
+
+### Przykład: błąd walidacji
+
+Żądanie z tytułem `"ab"` i kategorią `"drukarki"` daje odpowiedź `400 Bad Request`:
+
+```json
+{
+  "error": "Niepoprawne dane wejściowe",
+  "details": [
+    { "field": "title", "message": "Tytuł musi mieć co najmniej 3 znaki" },
+    { "field": "category", "message": "Kategoria musi być jedną z: hardware, software, network, account" }
+  ]
+}
+```
+
+### Przykład: nieistniejący zasób
+
+`GET /api/tickets/9999` daje odpowiedź `404 Not Found`:
+
+```json
+{ "error": "Zgłoszenie o id 9999 nie istnieje" }
+```
+
+Gotowe żądania do wszystkich endpointów są w pliku [`requests.http`](requests.http)
+(rozszerzenie REST Client w VS Code).
+
+## Struktura projektu
+
+```
+app/api/
+  tickets/route.js                 GET (lista), POST
+  tickets/[id]/route.js            GET, PUT, PATCH, DELETE
+  tickets/[id]/comments/route.js   GET, POST
+  comments/[id]/route.js           DELETE
+lib/
+  schema.mjs       definicja tabel i dozwolonych wartości
+  db.js            połączenie z bazą SQLite
+  tickets.js       zapytania SQL (warstwa dostępu do danych)
+  validation.js    schematy walidacji Zod
+  http.js          wspólne odpowiedzi błędów i pomocnicze funkcje
+scripts/seed.mjs   przykładowe dane
+```
+
+## Uruchomienie testów
+
+*(część 3)*
+
+## Bezpieczeństwo
+
+*(część 3 – audyt zależności)* Już w części 1 zastosowano:
+
+- walidację wszystkich danych wejściowych po stronie serwera (Zod),
+- zapytania parametryzowane – dane użytkownika nigdy nie są doklejane do SQL,
+- białą listę kolumn sortowania,
+- ograniczenia `CHECK` i klucze obce w bazie jako dodatkową warstwę ochrony,
+- konfigurację w zmiennych środowiskowych (`.env` poza repozytorium).
+
+## Zrzuty ekranu
+
+*(część 2)*
