@@ -28,7 +28,7 @@ Najważniejsze funkcje:
 |---|---|---|---|---|
 | Next.js | 16.5.1 | A – framework aplikacji | Interfejs i API REST w jednym projekcie | App Router, routing oparty na plikach, dynamiczne segmenty `[id]`, route handlers, komponenty serwerowe i klienckie, `loading.js`, `not-found.js`, `next/font` |
 | Bootstrap | 5.3.9 | B – framework UI | Wygląd i responsywność interfejsu | Siatka (`container`, `row`, `row-cols-*`, `col-*`), navbar, karty, formularze z walidacją (`is-invalid`, `invalid-feedback`), badge, alert, spinner, pagination, progress-stacked, modal, toast; własny motyw przez zmienne CSS |
-| Playwright | – | C – framework testowy | Testy end-to-end | *(część 3)* |
+| Playwright | 1.65.2 | C – framework testowy | Testy end-to-end w przeglądarce | `@playwright/test`: runner, `webServer` (automatyczny build i start aplikacji), fixture `page` i `request`, lokatory `getByRole` / `getByLabel`, asercje `expect`, projekt mobilny (Pixel 7), raport HTML |
 
 Biblioteki pomocnicze: **better-sqlite3** (dostęp do bazy SQLite), **Zod** (walidacja danych).
 
@@ -59,6 +59,16 @@ Polecenie `npm run seed -- --force` czyści bazę i wstawia przykładowe dane od
 | Zmienna | Opis | Przykład |
 |---|---|---|
 | `DATABASE_PATH` | Ścieżka do pliku bazy SQLite | `./data/helpdesk.db` |
+
+## Uruchomienie w wersji produkcyjnej
+
+```bash
+npm run build
+npm start
+```
+
+`npm run build` kompiluje i optymalizuje aplikację, a `npm start` uruchamia ją w trybie produkcyjnym
+pod adresem http://localhost:3000. Plik `.env` (zmienna `DATABASE_PATH`) działa tak samo jak w trybie deweloperskim.
 
 ## API
 
@@ -235,31 +245,67 @@ components/        AppNavbar, TicketCard, TicketForm, TicketFilters, CommentsSec
                    ConfirmModal, ToastProvider, Pagination, Badges, PageHeader,
                    LoadingState, ErrorState
 scripts/seed.mjs   przykładowe dane
+scripts/reset-test-db.mjs  czyszczenie testowej bazy przed testami
+tests/             testy Playwright (helpdesk.spec.js, mobile.spec.js)
+playwright.config.js  konfiguracja Playwright
+.github/workflows/tests.yml  uruchamianie testów po każdym commicie (GitHub Actions)
 ```
 
 ## Uruchomienie testów
 
-*(część 3)*
+```bash
+npm install
+npx playwright install chromium   # jednorazowo: pobranie przeglądarki
+npm test
+```
+
+Playwright sam buduje aplikację, uruchamia ją w wersji produkcyjnej na porcie 3100 i **osobnej, czystej bazie
+testowej** (`data/test.db`), więc testy nie dotykają danych z `data/helpdesk.db`. Przed `npm test` warto zatrzymać
+`npm run dev`. Raport HTML otwiera polecenie `npx playwright show-report`, a tryb z podglądem `npm run test:ui`.
+
+Testy (10 scenariuszy, wszystkie przechodzą):
+
+| Test | Co sprawdza |
+|---|---|
+| pulpit pokazuje kolejkę zgłoszeń i pozwala przejść do listy | komponent serwerowy, nawigacja |
+| dodaje nowe zgłoszenie przez formularz | formularz, POST, przekierowanie, powiadomienie |
+| formularz nie wysyła pustych danych i pokazuje błędy przy polach | **negatywny**: walidacja w przeglądarce, błędy znikają po poprawce |
+| edytuje tytuł zgłoszenia | formularz edycji, PUT |
+| zmienia status zgłoszenia | PATCH, stan przycisku |
+| usuwa zgłoszenie dopiero po potwierdzeniu w oknie dialogowym | modal, anulowanie, DELETE |
+| dodaje komentarz do zgłoszenia i odrzuca pusty komentarz | drugi zasób, walidacja komentarza |
+| wyszukuje zgłoszenie po tytule i filtruje je po statusie | wyszukiwanie, filtr, pusty wynik |
+| API odrzuca niepoprawne dane (400) i nieistniejące zasoby (404) | **negatywny**: walidacja po stronie serwera niezależnie od formularza |
+| menu rozwija się po kliknięciu przycisku na telefonie | responsywność (emulacja Pixel 7) |
+
+Po każdym commicie testy uruchamia też GitHub Actions (`.github/workflows/tests.yml`).
 
 ## Bezpieczeństwo
 
-*(część 3 – audyt zależności)* Już w części 1 zastosowano:
+**Audyt zależności.** Polecenie `npm audit` (9 grudnia 2026) zwróciło: `found 0 vulnerabilities`. Aplikacja ma
+niewiele zależności bezpośrednich (Next.js, React, Bootstrap, better-sqlite3, Zod), a audyt wykonuję przed każdym oddaniem.
 
-- walidację wszystkich danych wejściowych po stronie serwera (Zod),
-- zapytania parametryzowane – dane użytkownika nigdy nie są doklejane do SQL,
-- białą listę kolumn sortowania,
-- ograniczenia `CHECK` i klucze obce w bazie jako dodatkową warstwę ochrony,
-- konfigurację w zmiennych środowiskowych (`.env` poza repozytorium).
+**Zastosowane zabezpieczenia:**
+
+- **Zmienne środowiskowe.** Konfiguracja jest w pliku `.env`, który jest w `.gitignore`. W repozytorium jest tylko
+  `.env.example` z nazwami zmiennych bez wartości poufnych. Plik `.env` nigdy nie trafił do historii commitów.
+- **Walidacja po stronie serwera.** API sprawdza każde żądanie schematem Zod, niezależnie od formularza. Formularz
+  można pominąć, wysyłając żądanie bezpośrednio do API, dlatego sama walidacja w interfejsie nie wystarcza (testowane
+  w teście „API odrzuca niepoprawne dane”). Ten sam schemat służy w przeglądarce do szybkiej informacji zwrotnej.
+- **Ochrona przed SQL injection.** Wszystkie zapytania są parametryzowane, a kolumny sortowania pochodzą z białej listy.
+- **Ochrona przed XSS.** React domyślnie escapuje wyświetlane treści, w kodzie nie ma `dangerouslySetInnerHTML`.
+- **Baza danych.** Ograniczenia `CHECK` i klucze obce w SQLite to druga linia obrony przed niepoprawnymi danymi.
+- **Czytelne błędy bez ujawniania szczegółów.** API zwraca komunikat i kod HTTP, bez śladu stosu ani zapytań SQL.
 
 ## Zrzuty ekranu
 
 Pulpit:
 
-![Pulpit](docs/screenshots/pulpit.png)
+<img src="docs/screenshots/pulpit.png" alt="Pulpit" width="700">
 
 Szczegóły zgłoszenia:
 
-![Szczegóły zgłoszenia](docs/screenshots/szczegoly.png)
+<img src="docs/screenshots/szczegoly.png" alt="Szczegóły zgłoszenia" width="700">
 
 Lista zgłoszeń na telefonie:
 
