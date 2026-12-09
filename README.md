@@ -27,7 +27,7 @@ Najważniejsze funkcje:
 | Nazwa | Wersja | Kategoria | Rola w projekcie | Wykorzystane elementy |
 |---|---|---|---|---|
 | Next.js | 16.5.1 | A – framework aplikacji | Interfejs i API REST w jednym projekcie | App Router, routing oparty na plikach, dynamiczne segmenty `[id]`, route handlers, komponenty serwerowe i klienckie, `loading.js`, `not-found.js`, `next/font` |
-| Bootstrap | *(z package.json)* | B – framework UI | Wygląd i responsywność interfejsu | Siatka (`container`, `row`, `row-cols-*`, `col-*`), navbar, karty, formularze z walidacją (`is-invalid`, `invalid-feedback`), badge, alert, spinner, pagination, progress-stacked, modal, toast; własny motyw przez zmienne CSS |
+| Bootstrap | 5.3.9 | B – framework UI | Wygląd i responsywność interfejsu | Siatka (`container`, `row`, `row-cols-*`, `col-*`), navbar, karty, formularze z walidacją (`is-invalid`, `invalid-feedback`), badge, alert, spinner, pagination, progress-stacked, modal, toast; własny motyw przez zmienne CSS |
 | Playwright | – | C – framework testowy | Testy end-to-end | *(część 3)* |
 
 Biblioteki pomocnicze: **better-sqlite3** (dostęp do bazy SQLite), **Zod** (walidacja danych).
