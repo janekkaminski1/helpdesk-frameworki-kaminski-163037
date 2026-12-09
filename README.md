@@ -13,20 +13,21 @@ filtrują je według statusu, priorytetu i kategorii, zmieniają ich status oraz
 komentarze z przebiegiem naprawy. Dzięki temu żadne zgłoszenie nie ginie w mailach,
 a historia każdej awarii jest w jednym miejscu.
 
-Najważniejsze funkcje (część 1 – API):
+Najważniejsze funkcje:
 
 - pełny CRUD zgłoszeń (tworzenie, lista, szczegóły, edycja, usuwanie),
 - komentarze powiązane ze zgłoszeniem (drugi zasób),
 - filtrowanie, wyszukiwanie pełnotekstowe, sortowanie i stronicowanie listy,
 - walidacja danych wejściowych z czytelnymi komunikatami błędów,
-- trwały zapis danych w bazie SQLite.
+- trwały zapis danych w bazie SQLite,
+- responsywny interfejs: pulpit z kolejką zgłoszeń, lista z filtrami, szczegóły z komentarzami, formularze z walidacją.
 
 ## Wykorzystane frameworki
 
 | Nazwa | Wersja | Kategoria | Rola w projekcie | Wykorzystane elementy |
 |---|---|---|---|---|
-| Next.js | *(z package.json)* | A – framework aplikacji | Interfejs i API REST w jednym projekcie | App Router, route handlers, routing oparty na plikach, dynamiczne segmenty `[id]` |
-| Bootstrap | – | B – framework UI | Wygląd i responsywność interfejsu | *(część 2)* |
+| Next.js | 16.5.1 | A – framework aplikacji | Interfejs i API REST w jednym projekcie | App Router, routing oparty na plikach, dynamiczne segmenty `[id]`, route handlers, komponenty serwerowe i klienckie, `loading.js`, `not-found.js`, `next/font` |
+| Bootstrap | *(z package.json)* | B – framework UI | Wygląd i responsywność interfejsu | Siatka (`container`, `row`, `row-cols-*`, `col-*`), navbar, karty, formularze z walidacją (`is-invalid`, `invalid-feedback`), badge, alert, spinner, pagination, progress-stacked, modal, toast; własny motyw przez zmienne CSS |
 | Playwright | – | C – framework testowy | Testy end-to-end | *(część 3)* |
 
 Biblioteki pomocnicze: **better-sqlite3** (dostęp do bazy SQLite), **Zod** (walidacja danych).
@@ -185,6 +186,28 @@ Odpowiedź `200 OK`:
 Gotowe żądania do wszystkich endpointów są w pliku [`requests.http`](requests.http)
 (rozszerzenie REST Client w VS Code).
 
+## Strony aplikacji
+
+| Adres | Opis | Rodzaj komponentu |
+|---|---|---|
+| `/` | Pulpit: liczba zgłoszeń wg statusu i kolejka zgłoszeń do obsługi (od najwyższego priorytetu) | serwerowy |
+| `/zgloszenia` | Lista zgłoszeń: wyszukiwanie, filtry (status, priorytet, kategoria), sortowanie, stronicowanie | kliencki |
+| `/zgloszenia/nowe` | Formularz dodawania zgłoszenia z walidacją pól | kliencki |
+| `/zgloszenia/[id]` | Szczegóły zgłoszenia (strona dynamiczna): zmiana statusu, usuwanie z potwierdzeniem, komentarze | kliencki |
+| `/zgloszenia/[id]/edytuj` | Formularz edycji zgłoszenia | kliencki |
+
+Pulpit jest **komponentem serwerowym** – wykonuje się na serwerze, czyta bazę bezpośrednio
+i wysyła do przeglądarki gotowy HTML. Pozostałe strony są **komponentami klienckimi**
+(`'use client'`) – mają stan i obsługę zdarzeń, a dane pobierają i zmieniają przez API REST.
+
+Elementy interfejsu:
+
+- walidacja formularzy w przeglądarce tym samym schematem Zod co w API (komunikaty przy polach, blokada wysłania),
+- komunikaty podczas ładowania (spinner) i przy błędach (alert z przyciskiem „Spróbuj ponownie”),
+- potwierdzenie przed usunięciem (modal) i powiadomienia o wyniku operacji (toast),
+- kolor lewej krawędzi karty oznacza priorytet zgłoszenia,
+- modal, toast i rozwijane menu Bootstrapa są sterowane stanem Reacta – bez pliku `bootstrap.js`, który zmienia DOM poza kontrolą Reacta.
+
 ## Struktura projektu
 
 ```
@@ -199,6 +222,18 @@ lib/
   tickets.js       zapytania SQL (warstwa dostępu do danych)
   validation.js    schematy walidacji Zod
   http.js          wspólne odpowiedzi błędów i pomocnicze funkcje
+  labels.js        polskie nazwy statusów, priorytetów i kategorii
+  api.js           klient API dla komponentów klienckich
+  useApiData.js    hook: pobieranie danych ze stanem ładowania i błędu
+app/
+  page.js                      pulpit (komponent serwerowy)
+  zgloszenia/page.js           lista
+  zgloszenia/nowe/page.js      nowe zgłoszenie
+  zgloszenia/[id]/page.js      szczegóły
+  zgloszenia/[id]/edytuj/page.js  edycja
+components/        AppNavbar, TicketCard, TicketForm, TicketFilters, CommentsSection,
+                   ConfirmModal, ToastProvider, Pagination, Badges, PageHeader,
+                   LoadingState, ErrorState
 scripts/seed.mjs   przykładowe dane
 ```
 
@@ -218,4 +253,14 @@ scripts/seed.mjs   przykładowe dane
 
 ## Zrzuty ekranu
 
-*(część 2)*
+Pulpit:
+
+![Pulpit](docs/screenshots/pulpit.png)
+
+Szczegóły zgłoszenia:
+
+![Szczegóły zgłoszenia](docs/screenshots/szczegoly.png)
+
+Lista zgłoszeń na telefonie:
+
+<img src="docs/screenshots/lista-telefon.png" alt="Lista zgłoszeń na telefonie" width="320">
