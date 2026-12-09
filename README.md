@@ -263,4 +263,5 @@ Szczegóły zgłoszenia:
 
 Lista zgłoszeń na telefonie:
 
-<img src="docs/screenshots/lista-telefon.png" alt="Lista zgłoszeń na telefonie" width="320">
+<img src="docs/screenshots/lista-telefon.png" alt="Filtry na liście zgłoszeń na telefonie" width="280">
+<img src="docs/screenshots/lista-telefon-2.png" alt="Karty zgłoszeń na telefonie" width="280">
